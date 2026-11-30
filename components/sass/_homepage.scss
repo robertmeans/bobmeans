@@ -277,7 +277,9 @@ table.full-width {
 }
 
 .coverage-urgent {
-  border-left: 4px solid currentColor;
+  border-left: 4px solid rgba(217,23,23,1);
+  background-color: rgba(217, 23, 23, 0.1);
+  padding-left: 10px;
 }
 
 .coverage-days.urgent {
@@ -361,4 +363,7 @@ a.w-lnk {
   margin-top: 1rem;
   font-style: italic;
   opacity: 0.75;
+}
+a.whli {
+  color: rgba(255,255,255,0.8);
 }

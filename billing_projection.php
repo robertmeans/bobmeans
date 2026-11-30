@@ -132,6 +132,8 @@ $pool_amount = isset($reserve_totals[$selected_account]) ? (float)$reserve_total
 $months_ahead = 12;
 $events = generate_projected_bill_events($pdo_db, $projection_rows, $months_ahead);
 $projection = apply_pool_to_projected_events($events, $pool_amount);
+$funding_needed_for_31_days = funding_needed_for_coverage_days($events, $pool_amount, 31);
+$current_funding_account_id = (int)($funding_account_meta[$selected_account]['funding_account_id'] ?? 0);
 
 require '_includes/header.php';
 require '_includes/nav.php';
@@ -230,6 +232,26 @@ require '_includes/nav.php';
       </div>
 
     <?php } ?>
+
+
+<?php /*
+    <?php if ($funding_needed_for_31_days > 0): ?>
+      <p>
+        <strong>Funding needed soon:</strong>
+        <?php if ($current_funding_account_id > 0): ?>
+          <a class="whli" href="reserve_adjustment.php?funding_account_id=<?php
+            echo $current_funding_account_id;
+          ?>&amp;amount=<?php
+            echo urlencode(number_format($funding_needed_for_31_days, 2, '.', ''));
+          ?>&amp;transaction_type=contribution">add $<?php echo number_format($funding_needed_for_31_days, 2); ?></a>
+        <?php else: ?>
+          $<?php echo number_format($funding_needed_for_31_days, 2); ?> needed
+        <?php endif; ?>
+        for 31-day coverage.
+      </p>
+    <?php endif; ?>
+*/ ?>
+
 
     <div class="table-container" style="margin-top: 0.5em;">
     <table>
@@ -447,13 +469,6 @@ require '_includes/nav.php';
     </table>
     </div>
 
-    <?php /* grab the currently selected funding accounts ID to use in Reserve Adjustment link below */
-    $current_funding_account_id = null;
-
-    if (!empty($funding_account_meta[$selected_account])) {
-      $current_funding_account_id = (int)$funding_account_meta[$selected_account]['funding_account_id'];
-    }
-    ?>
     <div class="inner-links">
       <a href="index.php">Dashboard</a> |
       <a href="reserve_adjustment.php<?php echo !empty($current_funding_account_id) ? '?funding_account_id=' . (int)$current_funding_account_id : ''; ?>">Reserve Adjustment</a> | 

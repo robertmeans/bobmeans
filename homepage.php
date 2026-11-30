@@ -224,6 +224,7 @@ foreach ($rows_by_account as $account_name => $rows_for_account) {
   );
 
   $coverage_item['login_url'] = (string)($first_row['login_url'] ?? '');
+  $coverage_item['funding_account_id'] = (int)($first_row['default_funding_account_id'] ?? 0);
 
   $coverage_horizon[] = $coverage_item;
 }
@@ -283,7 +284,6 @@ require '_includes/nav.php';
       <a href="reserve_adjustment.php">Reserve Adjustment</a> | 
       <a href="funding_account_ledger.php">Funding Account Ledger</a>
     </div><?php /* .inner-links */ ?>
-
 
     <div class="dashboard-grid">
 
@@ -365,11 +365,6 @@ require '_includes/nav.php';
         </div>
       </div>
 
-
-
-
-
-
       <div class="hpc">
         <div class="card-title">
           Coverage Horizon
@@ -377,19 +372,12 @@ require '_includes/nav.php';
 
         <div class="dashboard-card w-title">
 
-
-<?php /* testing */
-// echo funding_account_pool_balance_by_id($pdo_db, $user_id, $funding_account_id) . '<br>';
-// echo funding_account_available_for_bills_by_id($pdo_db, $user_id, $funding_account_id);
-?>
-
-
-
           <?php if ($coverage_horizon): ?>
 
             <?php foreach ($coverage_horizon as $account): ?>
               <?php
               $coverage_days = $account['coverage_days'];
+              $funding_needed = (float)$account['funding_needed_for_31_days'];
               $login_url = trim((string)($account['login_url'] ?? ''));
 
               $is_urgent =
@@ -432,23 +420,11 @@ require '_includes/nav.php';
                     2
                   ); ?>
 
-
-
-
-
-
                 <?php if ($login_url !== ''): ?>
                   <a class="ch-external" href="<?php echo htmlspecialchars($login_url, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener noreferrer">
                     <i class="fas fa-external-link-alt"></i>
                   </a>
                 <?php endif; ?>
-
-
-
-
-
-
-
 
                 </div>
 
@@ -480,6 +456,21 @@ require '_includes/nav.php';
 
                 </div>
 
+                <?php if ($is_urgent && $funding_needed > 0): ?>
+                  <div class="mct">
+                    <?php if ($account['funding_account_id'] > 0): ?>
+                      <a href="reserve_adjustment.php?funding_account_id=<?php
+                        echo (int)$account['funding_account_id'];
+                      ?>&amp;amount=<?php
+                        echo urlencode(number_format($funding_needed, 2, '.', ''));
+                      ?>&amp;transaction_type=contribution">$<?php echo number_format($funding_needed, 2); ?></a>
+                    <?php else: ?>
+                      $<?php echo number_format($funding_needed, 2); ?> needed
+                    <?php endif; ?>
+                    for 31-day coverage
+                  </div>
+                <?php endif; ?>
+
                 <div class="mct">
                   <a href="billing_projection.php?account=<?php
                     echo urlencode($account['account_name']);
@@ -501,17 +492,6 @@ require '_includes/nav.php';
         </div><?php /* .dashboard-card .w-title */ ?>
 
       </div><?php /* .hpc */ ?>
-
-
-
-
-
-
-
-
-
-
-
 
 
       <div class="hpc">
@@ -603,11 +583,6 @@ require '_includes/nav.php';
           </div>
         </div>
 
-
-
-
-
-
         <div class="hpc fundneeded">
           <div class="card-title">
             Funding Needed by Month
@@ -632,26 +607,9 @@ require '_includes/nav.php';
           </div>
         </div>
 
-
       </div>
 
-
-
     </div><?php /* .dashboard-grid */ ?>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     <div class="dashboard-grid lower-grid">
 
@@ -667,11 +625,20 @@ require '_includes/nav.php';
                 <th>Due Date</th>
                 <th>Status</th>
                 <th>Remaining Due</th>
+                <th>Cumulative</th>
               </tr>
             </thead>
             <tbody>
-              <?php $linked_first_uncovered = false; /* flag first partial or due for hyperlink in "Remaining Due" column */ ?>
-              <?php foreach ($exceptions as $event):
+            <?php
+            $linked_first_uncovered = false;
+            $cumulative_remaining_due = 0.00;
+            ?>
+
+            <?php foreach ($exceptions as $event):
+              $cumulative_remaining_due = round(
+                $cumulative_remaining_due + (float)$event['remaining_due'],
+                2
+              );
               $fund_account = htmlspecialchars((string)$event['funding_account'], ENT_QUOTES, 'UTF-8');
               $fund_account_id = (int)$event['default_funding_account_id']; ?>
 
@@ -724,6 +691,10 @@ require '_includes/nav.php';
 
                   </td>
 
+                  <td>
+                    $<?php echo number_format($cumulative_remaining_due, 2); ?>
+                  </td>
+
                 </tr>
               <?php endforeach; ?>
             </tbody>
@@ -732,19 +703,6 @@ require '_includes/nav.php';
           <p>Nothing currently partial or due in the next projection window.</p>
         <?php endif; ?>
       </div>
-
-
-
-
-
-
-
-
-
-
-
-
-
 
       <div class="dashboard-card wide-card">
         <h2>Recent Payments</h2>
@@ -820,16 +778,6 @@ require '_includes/nav.php';
           <p>No recent bill activity yet.</p>
         <?php endif; ?>
       </div>
-
-
-
-
-
-
-
-
-
-
 
       <div class="dashboard-card wide-card">
         <h2>Recent Account Adjustments</h2>

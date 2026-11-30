@@ -483,7 +483,7 @@ function process_single_due_draft(
     return false;
   }
 
-  $current_pool_balance = funding_account_available_for_bills_by_id($pdo_db, $user_id, $funding_account_id);
+  $current_pool_balance = funding_account_pool_balance_by_id($pdo_db, $user_id, $funding_account_id);
 
   if ($current_pool_balance < $amount) {
     return false;
@@ -1344,158 +1344,6 @@ function funding_account_pool_balance_by_id(PDO $pdo_db, int $user_id, int $fund
   return round((float)($row['balance'] ?? 0), 2);
 }
 
-function active_savings_goal_total_for_funding_account(
-  PDO $pdo_db,
-  int $user_id,
-  int $funding_account_id
-): float {
-  $stmt = $pdo_db->prepare("
-    SELECT
-      COALESCE(SUM(
-        CASE
-          WHEN sgt.transaction_type IN ('contribution', 'adjustment') THEN sgt.amount
-          WHEN sgt.transaction_type IN ('release', 'spend') THEN -sgt.amount
-          ELSE 0
-        END
-      ), 0) AS total_set_aside
-    FROM funding_account_savings_goals sg
-    LEFT JOIN funding_account_savings_goal_transactions sgt
-      ON sg.savings_goal_id = sgt.savings_goal_id
-    WHERE sg.funding_account_id = ?
-      AND sg.user_id = ?
-      AND sg.status = 'active'
-  ");
-
-  $stmt->execute([
-    $funding_account_id,
-    $user_id
-  ]);
-
-  return round((float)$stmt->fetchColumn(), 2);
-}
-
-function funding_account_available_for_bills_by_id(
-  PDO $pdo_db,
-  int $user_id,
-  int $funding_account_id
-): float {
-  $actual_balance = funding_account_pool_balance_by_id(
-    $pdo_db,
-    $user_id,
-    $funding_account_id
-  );
-
-  $savings_goal_total = active_savings_goal_total_for_funding_account(
-    $pdo_db,
-    $user_id,
-    $funding_account_id
-  );
-
-  return round($actual_balance - $savings_goal_total, 2);
-}
-
-function active_savings_goals_for_funding_account(
-  PDO $pdo_db,
-  int $user_id,
-  int $funding_account_id
-): array {
-  $stmt = $pdo_db->prepare("
-    SELECT
-      sg.savings_goal_id,
-      sg.funding_account_id,
-      sg.user_id,
-      sg.goal_name,
-      sg.target_amount,
-      sg.note,
-      sg.status,
-      sg.created_at,
-      COALESCE(SUM(
-        CASE
-          WHEN sgt.transaction_type IN ('contribution', 'adjustment') THEN sgt.amount
-          WHEN sgt.transaction_type IN ('release', 'spend') THEN -sgt.amount
-          ELSE 0
-        END
-      ), 0) AS current_amount
-    FROM funding_account_savings_goals sg
-    LEFT JOIN funding_account_savings_goal_transactions sgt
-      ON sg.savings_goal_id = sgt.savings_goal_id
-    WHERE sg.funding_account_id = ?
-      AND sg.user_id = ?
-      AND sg.status = 'active'
-    GROUP BY
-      sg.savings_goal_id,
-      sg.funding_account_id,
-      sg.user_id,
-      sg.goal_name,
-      sg.target_amount,
-      sg.note,
-      sg.status,
-      sg.created_at
-    ORDER BY sg.created_at DESC, sg.savings_goal_id DESC
-  ");
-
-  $stmt->execute([
-    $funding_account_id,
-    $user_id
-  ]);
-
-  return $stmt->fetchAll(PDO::FETCH_ASSOC);
-}
-
-function funding_account_bill_availability_summary(
-  PDO $pdo_db,
-  int $user_id,
-  int $funding_account_id
-): array {
-  $actual_balance = funding_account_pool_balance_by_id(
-    $pdo_db,
-    $user_id,
-    $funding_account_id
-  );
-
-  $savings_goal_total = active_savings_goal_total_for_funding_account(
-    $pdo_db,
-    $user_id,
-    $funding_account_id
-  );
-
-  $available_for_bills = round(
-    $actual_balance - $savings_goal_total,
-    2
-  );
-
-  return [
-    'actual_balance' => round($actual_balance, 2),
-    'savings_goal_total' => round($savings_goal_total, 2),
-    'available_for_bills' => $available_for_bills
-  ];
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 function next_attention_date_for_bill(
   PDO $pdo_db,
   int $user_id,
@@ -1535,10 +1383,10 @@ function next_attention_date_for_bill(
     return null;
   }
 
-  $available_for_bills = funding_account_available_for_bills_by_id($pdo_db, $user_id, $funding_account_id);
+  $pool_balance = funding_account_pool_balance_by_id($pdo_db, $user_id, $funding_account_id);
 
   $events = generate_projected_bill_events($pdo_db, $rows_for_account, $months_ahead);
-  $projection = apply_pool_to_projected_events($events, $available_for_bills);
+  $projection = apply_pool_to_projected_events($events, $pool_balance);
 
   foreach ($projection['events'] as $event) {
     if (
@@ -2410,7 +2258,7 @@ function process_bill_now(PDO $pdo_db, int $user_id, int $billing_account_id, st
     ];
   }
 
-  $current_pool_balance = funding_account_available_for_bills_by_id($pdo_db, $user_id, $funding_account_id);
+  $current_pool_balance = funding_account_pool_balance_by_id($pdo_db, $user_id, $funding_account_id);
   if ($current_pool_balance < $amount) {
     return [
       'success' => false,
@@ -2426,6 +2274,37 @@ function process_bill_now(PDO $pdo_db, int $user_id, int $billing_account_id, st
     'success' => $processed,
     'reason' => $processed ? null : 'unknown_failure'
   ];
+}
+
+/*
+ * Additional funds required for the first uncovered bill to fall
+ * no earlier than $coverage_days days from today.
+ * A bill due exactly on that day does not need to be funded yet.
+ */
+function funding_needed_for_coverage_days(
+  array $events,
+  float $pool_amount,
+  int $coverage_days = 31
+): float {
+  $cutoff = new DateTime('today');
+  $cutoff->modify('+' . $coverage_days . ' days');
+  $cutoff_date = $cutoff->format('Y-m-d');
+
+  $required_cents = 0;
+
+  foreach ($events as $event) {
+    if ((string)$event['due_date'] < $cutoff_date) {
+      $required_cents += (int)round((float)$event['amount'] * 100);
+    }
+  }
+
+  if ($required_cents === 0) {
+    return 0.00;
+  }
+
+  $pool_cents = (int)round($pool_amount * 100);
+
+  return max(0, $required_cents - $pool_cents) / 100;
 }
 
 function coverage_horizon_for_account(
@@ -2461,6 +2340,11 @@ function coverage_horizon_for_account(
         ),
         'coverage_date' =>
           $summary['next_uncovered_event']['due_date'] ?? null,
+        'funding_needed_for_31_days' => funding_needed_for_coverage_days(
+          $summary['events'],
+          $pool_amount,
+          31
+        ),
         'has_shortfall' => true,
         'is_estimate' => false,
         'months_examined' => $months_ahead,
@@ -2478,6 +2362,7 @@ function coverage_horizon_for_account(
         'pool_amount' => round($pool_amount, 2),
         'coverage_days' => null,
         'coverage_date' => null,
+        'funding_needed_for_31_days' => 0.00,
         'has_shortfall' => false,
         'is_estimate' => false,
         'months_examined' => $months_ahead,
@@ -2521,37 +2406,10 @@ function coverage_horizon_for_account(
     'pool_amount' => round($pool_amount, 2),
     'coverage_days' => $coverage_days,
     'coverage_date' => $last_due_date,
+    'funding_needed_for_31_days' => 0.00,
     'has_shortfall' => false,
     'is_estimate' => true,
     'months_examined' => $maximum_months,
     'has_active_bills' => true
   ];
 }
-
-function savings_goal_current_balance(
-  PDO $pdo_db,
-  int $user_id,
-  int $savings_goal_id
-): float {
-  $stmt = $pdo_db->prepare("
-    SELECT
-      COALESCE(SUM(
-        CASE
-          WHEN transaction_type IN ('contribution', 'adjustment') THEN amount
-          WHEN transaction_type IN ('release', 'spend') THEN -amount
-          ELSE 0
-        END
-      ), 0) AS balance
-    FROM funding_account_savings_goal_transactions
-    WHERE savings_goal_id = ?
-      AND user_id = ?
-  ");
-
-  $stmt->execute([
-    $savings_goal_id,
-    $user_id
-  ]);
-
-  return round((float)$stmt->fetchColumn(), 2);
-}
-

@@ -1,0 +1,155 @@
+.app-modal {
+  position: fixed;
+  inset: 0;
+  display: none;
+  z-index: 9999;
+}
+
+.app-modal.is-open {
+  display: block;
+}
+
+.app-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(3px);
+}
+
+.app-modal__panel {
+  position: relative;
+  width: min(92vw, 520px);
+  margin: 8vh auto 0;
+  background: #fff;
+  border-radius: 18px;
+  padding: 1.5rem 1.5rem 1.25rem;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.28);
+  animation: modalPop 180ms ease-out;
+}
+
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.app-modal__close {
+  all: unset;
+  position: absolute;
+  top: 0px;
+  right: 0px;
+  padding: 20px 20px 20px 25px;
+  border-radius: 0 15px 0 18px;
+  border: 0;
+  background: transparent;
+  font-size: 25px;
+  line-height: 1;
+  cursor: pointer;
+  color: rgba(0,0,0,0.45);
+  transition: all 0.2s ease;
+  &:hover {
+    color: #fff;
+  }
+}
+
+.app-modal__icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 0.75rem;
+  font-size: 1.6rem;
+  font-weight: 700;
+  background: rgba(0,0,0,0.06);
+}
+
+.app-modal h2 {
+  margin: 0 0 0.6rem;
+}
+
+.app-modal__lead {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+}
+
+.app-modal__details {
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  margin-bottom: 1rem;
+  background: rgba(0,0,0,0.02);
+}
+
+.app-modal__details > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.22rem 0;
+}
+
+.app-modal__details span {
+  color: rgba(0,0,0,0.65);
+}
+
+.app-modal__note {
+  margin: 0 0 1.2rem;
+  color: rgba(0,0,0,0.72);
+}
+
+.app-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.app-modal__confirm {
+  min-width: 150px;
+}
+
+.app-modal__warning {
+  margin: 0 0 1rem;
+  padding: 0.8rem 0.95rem;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.05);
+  font-weight: 600;
+}
+.app-modal__panel--normal .app-modal__icon {
+  background: rgba(0, 0, 0, 0.06);
+  color: rgba(0, 0, 0, 0.72);
+}
+
+.app-modal__panel--early {
+  border: 1px solid rgba(176, 110, 0, 0.18);
+  box-shadow: 0 30px 80px rgba(80, 48, 0, 0.22);
+}
+
+.app-modal__panel--early .app-modal__icon {
+  background: rgba(176, 110, 0, 0.12);
+  color: rgb(140, 84, 0);
+}
+
+.app-modal__panel--early .app-modal__warning {
+  background: rgba(176, 110, 0, 0.10);
+  color: rgb(110, 66, 0);
+  border: 1px solid rgba(176, 110, 0, 0.16);
+}
+
+.app-modal__panel--early #process-now-title {
+  color: rgb(110, 66, 0);
+}
+
+.app-modal__error {
+  margin: 0 0 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  background: rgba(160, 0, 0, 0.08);
+  border: 1px solid rgba(160, 0, 0, 0.16);
+  color: rgb(120, 0, 0);
+  font-weight: 600;
+}

@@ -1,0 +1,225 @@
+.navigation {
+  text-align: right;
+  width: 100%;
+  padding: 0px 10px;
+  margin: 0 auto;
+  display: -ms-flexbox;
+  display: flex;
+  -ms-flex-pack: end;
+  justify-content: flex-end;
+  z-index: 99;
+  position: relative;
+}
+.top-nav {
+  position: fixed;
+  display: flex;
+  z-index: 100;
+  width: 50px;
+  cursor: pointer;
+  background-color: #4b75aa;
+  color: #fff;
+
+  padding: 0.5em 1em;
+  margin-top: -1.75em;
+
+  border-style: none solid solid solid;
+  border-width: 0 1px 1px 1px;
+  border-color: rgba(255,255,255,0.6);
+  border-radius: 0px 0px 3px 3px;
+  transition: all 0.15s ease;
+  &:hover {
+    margin-top: 0;
+    // padding-top: 0.75em;
+    background-color: #1f3879;
+    color: #fff;
+  }
+}
+.menu-basket {
+  display: flex;
+  position: relative;
+  justify-content: center;
+  align-items: center;
+  padding: 10px 0px;
+}
+.bar-box {
+  display: flex;
+  position: relative;
+}
+
+.top-nav .bars,
+.top-nav .bars:before,
+.top-nav .bars:after {
+  cursor: pointer;
+  border-radius: 1px;
+  height: 3px;
+  width: 17px;
+  background: #fff;
+  position: absolute;
+  display: block;
+  content: "";
+  transition: all 150ms ease-in-out;
+}
+.top-nav .bars:before {
+  top: -6px;
+}
+.top-nav .bars:after {
+  bottom: -6px;
+}
+.top-nav.acty .bars {
+  background-color: transparent;
+}
+.top-nav.acty .bars:before, .top-nav.acty .bars:after {
+  top: 0;
+}
+.top-nav.acty .bars:before {
+  transform: rotate(45deg);
+}
+.top-nav.acty .bars:after {
+  transform: rotate(-45deg);
+}
+
+#side-nav-bkg {
+  z-index: 89;
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  height: 100%;
+  min-height: 100vh;
+  position: fixed;
+  top: 0;
+  left: 0;
+}
+#sidenav-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+
+  width: 300px;
+  padding-top: 60px;
+  i {
+    margin-right: 0.5em;
+  }
+}
+.sidenav {
+  width: 300px;
+  min-height: 100vh;
+  height: 100dvh;
+  background-color: #232c24;
+  overflow-y: auto;
+  overflow-x: hidden;
+  transform: translateX(100%);
+  transition: transform 0.15s ease;
+  &.open {
+    transform: translateX(0);
+  }
+  a.sn { 
+    cursor: pointer;
+    width: 100%;
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    padding: 1em 1em 1em 1.5em;
+    background-color: transparent;
+    text-decoration: none;
+    color: #fff;
+    transition: all 0.2s ease;
+    &:hover {
+      color: #f1f1f1;
+      background-color: rgba(255,255,255,0.5);
+      color: #fff;
+    }
+    &.active {
+      background-color: rgba(255,255,255,0.2);
+      pointer-events: none;
+      cursor: default;
+    }
+  } 
+  a.login {
+    i {
+      color: #96ff00;
+    }
+    color: #818181;
+    &:hover {
+      i {
+        color: #fff;
+      }
+      background-color: #2b8719;
+      color: #fff;
+    }
+  }
+  a.logout {
+    color: #818181;
+    background-color: #000;
+    margin-top: auto;/* this is what makes it stick to the bottom */   
+    i {
+      color: #c30808;
+    }
+    &:hover {
+      background-color: #890404;
+      color: #fff;      
+      i {
+        color: #fff;
+      }
+    }
+  }
+}
+.phperror-tab {
+  display: none;
+  &.on {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    
+    margin-top: -30px;
+
+    position: fixed;
+    top: 0;
+    margin-right: 52px;
+    max-width: 55px;
+    background-color: red;
+    color: #fff;
+    border-style: none solid solid solid;
+    border-width: 0 1px 1px 1px;
+    border-color: rgba(255,255,255,0.6);
+    border-radius: 0px 0px 3px 3px;
+    transition: all 0.2s ease;
+    a.per {
+      color: #fff;
+    }
+  }
+  &:hover {
+    margin-top: 0;
+    // padding-top: 0.75em;
+  }
+  a {
+    padding: 9px 10px;
+    color: #fff;
+  }
+}
+.phperror-link {
+  // margin: 35px 0 3px;
+  padding: 1em 1em 1em 1.5em;
+  color: transparent; 
+  background-color: transparent;
+  cursor: default;
+  pointer-events: none;
+  &.on {
+    color: #818181;
+    background-color: rgba(255,215,0,0.6);
+    color: #fff;
+    background-color: #ff0000;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: all 0.2s ease;
+    z-index:99999;
+    &:hover {
+      background-color: #ab0000;
+    }
+  }
+}
+
+.legacy {
+  margin-top: 2em;
+  border-top: 1px solid rgba(255,255,255,0.2);
+}
