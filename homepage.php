@@ -626,12 +626,15 @@ require '_includes/nav.php';
                 <th>Status</th>
                 <th>Remaining Due</th>
                 <th>Cumulative</th>
+                <th title="Days from today to the due date of this bill">Days Out</th>
               </tr>
             </thead>
             <tbody>
             <?php
             $linked_first_uncovered = false;
             $cumulative_remaining_due = 0.00;
+            $cumulative_by_account = [];
+            $coverage_today = new DateTimeImmutable('today');
             ?>
 
             <?php foreach ($exceptions as $event):
@@ -639,8 +642,27 @@ require '_includes/nav.php';
                 $cumulative_remaining_due + (float)$event['remaining_due'],
                 2
               );
-              $fund_account = htmlspecialchars((string)$event['funding_account'], ENT_QUOTES, 'UTF-8');
-              $fund_account_id = (int)$event['default_funding_account_id']; ?>
+
+              $fund_account_id = (int)$event['default_funding_account_id'];
+
+              if (!isset($cumulative_by_account[$fund_account_id])) {
+                $cumulative_by_account[$fund_account_id] = [
+                  'name' => (string)$event['funding_account'],
+                  'amount' => 0.00
+                ];
+              }
+
+              $cumulative_by_account[$fund_account_id]['amount'] = round(
+                $cumulative_by_account[$fund_account_id]['amount'] + (float)$event['remaining_due'],
+                2
+              );
+
+              $coverage_date = new DateTimeImmutable($event['due_date']);
+              $coverage_days = max(
+                0,
+                (int)$coverage_today->diff($coverage_date)->format('%r%a')
+              );
+            ?>
 
                 <tr class="<?php echo htmlspecialchars($event['status'], ENT_QUOTES, 'UTF-8'); ?>">
                   <td>
@@ -692,7 +714,33 @@ require '_includes/nav.php';
                   </td>
 
                   <td>
-                    $<?php echo number_format($cumulative_remaining_due, 2); ?>
+                    <?php if (count($cumulative_by_account) === 1 && $fund_account_id > 0): ?>
+                      <a href="reserve_adjustment.php?funding_account_id=<?php echo $fund_account_id; ?>&amount=<?php echo urlencode(number_format($cumulative_remaining_due, 2, '.', '')); ?>&transaction_type=contribution">
+                        $<?php echo number_format($cumulative_remaining_due, 2); ?>
+                      </a>
+                    <?php else: ?>
+                      $<?php echo number_format($cumulative_remaining_due, 2); ?>
+
+                      <?php if (count($cumulative_by_account) > 1): ?>
+                        <?php foreach ($cumulative_by_account as $account_id => $subtotal): ?>
+                          <div class="mct">
+                            <?php echo htmlspecialchars($subtotal['name'], ENT_QUOTES, 'UTF-8'); ?>:
+                            <?php if ($account_id > 0): ?>
+                              <a href="reserve_adjustment.php?funding_account_id=<?php echo (int)$account_id; ?>&amount=<?php echo urlencode(number_format($subtotal['amount'], 2, '.', '')); ?>&transaction_type=contribution">
+                                $<?php echo number_format($subtotal['amount'], 2); ?>
+                              </a>
+                            <?php else: ?>
+                              $<?php echo number_format($subtotal['amount'], 2); ?>
+                            <?php endif; ?>
+                          </div>
+                        <?php endforeach; ?>
+                      <?php endif; ?>
+                    <?php endif; ?>
+                  </td>
+
+                  <td>
+                    <?php echo number_format($coverage_days); ?>
+                    day<?php echo $coverage_days === 1 ? '' : 's'; ?>
                   </td>
 
                 </tr>
